@@ -5,6 +5,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 
 import '../cubits/rating_cubit.dart';
 import '../models/app_user.dart';
+import '../utils/avatar.dart';
 
 class UserDetailsPage extends StatefulWidget {
   final AppUser user;
@@ -55,11 +56,8 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
             Center(
               child: CircleAvatar(
                 radius: 64,
-                backgroundImage:
-                    user.photoUrl != null && user.photoUrl!.isNotEmpty
-                        ? NetworkImage(user.photoUrl!)
-                        : const AssetImage('assets/default_profile.png')
-                            as ImageProvider,
+                backgroundImage: avatarProvider(
+                    photoBase64: user.photoBase64, photoUrl: user.photoUrl),
               ),
             ).animate().scale(),
             const SizedBox(height: 12),
