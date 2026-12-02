@@ -2,9 +2,8 @@
 import 'package:bloc/bloc.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_storage/firebase_storage.dart';
+import 'dart:convert';
 import 'package:image_picker/image_picker.dart';
-import 'dart:io';
 
 import '../services/location_service.dart';
 
@@ -14,20 +13,25 @@ class UserCubit extends Cubit<UserState> {
   UserCubit() : super(UserInitial());
   final _firestore = FirebaseFirestore.instance;
   final _auth = FirebaseAuth.instance;
-  final _storage = FirebaseStorage.instance;
   final _location = LocationService();
 
+  /// Saves the profile photo inside the user's own Firestore doc as base64.
+  /// The picker already resized it (see ProfilePage), so it stays small.
   Future<void> uploadProfilePic(XFile image) async {
     emit(UserLoading());
     try {
       final userId = _auth.currentUser!.uid;
-      final ref = _storage.ref().child('profile_pics/$userId.jpg');
-      await ref.putFile(File(image.path));
-      final url = await ref.getDownloadURL();
+      final bytes = await image.readAsBytes();
+      // Firestore documents are limited to 1 MiB; keep the photo well under.
+      if (bytes.length > 300 * 1024) {
+        emit(const UserError('Photo is too large. Pick a smaller one.'));
+        return;
+      }
+      final b64 = base64Encode(bytes);
       await _firestore.collection('users').doc(userId).set({
-        'photoUrl': url,
+        'photoBase64': b64,
       }, SetOptions(merge: true));
-      emit(UserProfileUpdated(url));
+      emit(UserProfileUpdated(b64));
     } catch (e) {
       emit(UserError('Upload failed: $e'));
     }
