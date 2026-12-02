@@ -278,11 +278,12 @@ class _RequestsSectionState extends State<_RequestsSection> {
   Future<void> _load() async {
     try {
       final ids = await SocialService.instance.incomingRequests();
-      final list = <AppUser>[];
-      for (final id in ids) {
-        final d = await FirebaseFirestore.instance.collection('users').doc(id).get();
-        if (d.exists) list.add(AppUser.fromMap(id, d.data()!));
-      }
+      final docs = await Future.wait(ids.map((id) =>
+          FirebaseFirestore.instance.collection('users').doc(id).get()));
+      final list = [
+        for (final d in docs)
+          if (d.exists) AppUser.fromMap(d.id, d.data()!)
+      ];
       if (mounted) setState(() => _people = list);
     } catch (_) {
       if (mounted) setState(() => _people = []);

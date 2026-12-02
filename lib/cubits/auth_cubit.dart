@@ -80,7 +80,22 @@ class AuthCubit extends Cubit<AuthState> {
   // ---------- COMMON PROFILE SAVE ----------
   Future<void> _saveUserProfile(User user,
       {String? name, String? photoUrl}) async {
-    await _firestore.collection('users').doc(user.uid).set({
+    final ref = _firestore.collection('users').doc(user.uid);
+    final existing = await ref.get();
+    if (existing.exists) {
+      // Never reset an existing profile (ratings, location setting).
+      final data = existing.data() ?? {};
+      final patch = <String, dynamic>{};
+      if ((data['name'] ?? '').toString().isEmpty) {
+        patch['name'] = name ?? user.displayName ?? 'Anonymous';
+      }
+      if ((data['email'] ?? '').toString().isEmpty && user.email != null) {
+        patch['email'] = user.email;
+      }
+      if (patch.isNotEmpty) await ref.set(patch, SetOptions(merge: true));
+      return;
+    }
+    await ref.set({
       'name': name ?? user.displayName ?? 'Anonymous',
       'email': user.email ?? '',
       'photoUrl': photoUrl ?? user.photoURL ?? '',
@@ -88,7 +103,7 @@ class AuthCubit extends Cubit<AuthState> {
       'ratingAvg': 0,
       'ratingCount': 0,
       'createdAt': FieldValue.serverTimestamp(),
-    }, SetOptions(merge: true));
+    });
   }
 
   Future<void> signOut() async {
