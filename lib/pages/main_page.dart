@@ -2,8 +2,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_animate/flutter_animate.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import '../cubits/user_cubit.dart';
+
+import '../cubits/discovery_cubit.dart';
+import '../models/app_user.dart';
+import 'user_details_page.dart';
 
 class MainPage extends StatefulWidget {
   const MainPage({super.key});
@@ -17,9 +19,9 @@ class _MainPageState extends State<MainPage> {
   @override
   void initState() {
     super.initState();
-    context.read<UserCubit>().fetchAllUsers();
+    context.read<DiscoveryCubit>().load();
     _searchController.addListener(() {
-      context.read<UserCubit>().searchUsers(_searchController.text);
+      context.read<DiscoveryCubit>().search(_searchController.text);
     });
   }
 
@@ -33,9 +35,12 @@ class _MainPageState extends State<MainPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Users'),
+        title: const Text('KnowOthers'),
         actions: [
-          // In MainPage appBar actions:
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: () => context.read<DiscoveryCubit>().load(),
+          ),
           IconButton(
             icon: const Icon(Icons.person),
             onPressed: () => Navigator.pushNamed(context, '/profile'),
@@ -45,11 +50,11 @@ class _MainPageState extends State<MainPage> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
             child: TextField(
               controller: _searchController,
               decoration: InputDecoration(
-                hintText: 'Search users...',
+                hintText: 'Search people...',
                 prefixIcon: const Icon(Icons.search),
                 border:
                     OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -58,14 +63,14 @@ class _MainPageState extends State<MainPage> {
               ),
             ).animate().fadeIn().slideY(),
           ),
+          const _RadiusBar(),
           Expanded(
-            child: BlocBuilder<UserCubit, UserState>(
+            child: BlocBuilder<DiscoveryCubit, DiscoveryState>(
               builder: (context, state) {
-                if (state is UserLoading) {
+                if (state is DiscoveryLoading) {
                   return const Center(child: CircularProgressIndicator());
                 }
-
-                if (state is UserError) {
+                if (state is DiscoveryError) {
                   return Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -75,42 +80,36 @@ class _MainPageState extends State<MainPage> {
                         const SizedBox(height: 16),
                         ElevatedButton(
                           onPressed: () =>
-                              context.read<UserCubit>().fetchAllUsers(),
-                          child: const Text("Retry"),
+                              context.read<DiscoveryCubit>().load(),
+                          child: const Text('Retry'),
                         ),
                       ],
                     ),
                   );
                 }
-
-                if (state is UserLoaded) {
-                  final currentUserId = FirebaseAuth.instance.currentUser!.uid;
-                  final users = state.users
-                      .where((u) => u['id'] != currentUserId)
-                      .toList();
-
-                  if (users.isEmpty) {
-                    return const Center(child: Text("No users found"));
+                if (state is DiscoveryLoaded) {
+                  if (state.people.isEmpty) {
+                    return _EmptyCircle(state: state);
                   }
-
-                  return ListView.builder(
-                    padding: const EdgeInsets.all(12),
-                    itemCount: users.length,
-                    itemBuilder: (context, index) {
-                      final user = users[index];
-                      return UserCard(
-                        userId: user['id'],
-                        userName: user['name'] ?? 'Unknown',
-                        profilePic: user['profilePic'],
-                        onRate: (id, ratings) {
-                          context.read<UserCubit>().rateUser(id, ratings);
-                        },
-                      ).animate().fadeIn(delay: (index * 100).ms).slideX();
-                    },
+                  return RefreshIndicator(
+                    onRefresh: () => context.read<DiscoveryCubit>().load(),
+                    child: ListView.builder(
+                      padding: const EdgeInsets.all(12),
+                      itemCount: state.people.length + 1,
+                      itemBuilder: (context, index) {
+                        if (index == state.people.length) {
+                          return _ExpandFooter(state: state);
+                        }
+                        final n = state.people[index];
+                        return PersonCard(nearby: n)
+                            .animate()
+                            .fadeIn(delay: (index * 60).ms)
+                            .slideX();
+                      },
+                    ),
                   );
                 }
-
-                return const Center(child: Text("Tap to load users"));
+                return const SizedBox.shrink();
               },
             ),
           ),
@@ -120,107 +119,221 @@ class _MainPageState extends State<MainPage> {
   }
 }
 
-class UserCard extends StatefulWidget {
-  final String userId;
-  final String userName;
-  final String? profilePic;
-  final Function(String, Map<String, double>) onRate;
-
-  const UserCard({
-    super.key,
-    required this.userId,
-    required this.userName,
-    this.profilePic,
-    required this.onRate,
-  });
-
-  @override
-  State<UserCard> createState() => _UserCardState();
-}
-
-class _UserCardState extends State<UserCard> {
-  double personality = 3;
-  double morals = 3;
-  double attitude = 3;
-  double style = 3;
+class _RadiusBar extends StatelessWidget {
+  const _RadiusBar();
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+    return BlocBuilder<DiscoveryCubit, DiscoveryState>(
+      builder: (context, state) {
+        if (state is! DiscoveryLoaded) return const SizedBox.shrink();
+        final cubit = context.read<DiscoveryCubit>();
+        if (!state.myLocationOn) {
+          return const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            child: Row(
               children: [
-                CircleAvatar(
-                  radius: 30,
-                  backgroundImage: widget.profilePic != null
-                      ? NetworkImage(widget.profilePic!)
-                      : const AssetImage('assets/default_profile.png')
-                          as ImageProvider,
-                ),
-                const SizedBox(width: 12),
+                Icon(Icons.location_off, size: 16, color: Colors.grey),
+                SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    widget.userName,
-                    style: const TextStyle(
-                        fontSize: 18, fontWeight: FontWeight.bold),
+                    'Your location is off - you see everyone, and everyone sees you.',
+                    style: TextStyle(fontSize: 12, color: Colors.grey),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 16),
-            _buildSlider('Personality', personality,
-                (v) => setState(() => personality = v)),
-            _buildSlider('Morals', morals, (v) => setState(() => morals = v)),
-            _buildSlider(
-                'Attitude', attitude, (v) => setState(() => attitude = v)),
-            _buildSlider('Style', style, (v) => setState(() => style = v)),
-            const SizedBox(height: 12),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: () {
-                  final ratings = {
-                    'personality': personality,
-                    'morals': morals,
-                    'attitude': attitude,
-                    'style': style,
-                  };
-                  widget.onRate(widget.userId, ratings);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text("Rating submitted!")),
-                  );
-                },
-                child: const Text("Submit Rating"),
-              ),
+          );
+        }
+        return SizedBox(
+          height: 44,
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            itemCount: DiscoveryCubit.radiusSteps.length,
+            itemBuilder: (context, i) {
+              final selected = i == state.radiusIndex;
+              final label = cubit.radiusLabel(DiscoveryCubit.radiusSteps[i]);
+              return Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: ChoiceChip(
+                  label: Text(label),
+                  selected: selected,
+                  onSelected: (_) => cubit.setRadiusIndex(i),
+                ),
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _EmptyCircle extends StatelessWidget {
+  final DiscoveryLoaded state;
+  const _EmptyCircle({required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    final cubit = context.read<DiscoveryCubit>();
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.radar, size: 80, color: Colors.blue.shade200)
+                .animate(onPlay: (c) => c.repeat())
+                .scale(duration: 1200.ms, curve: Curves.easeInOut),
+            const SizedBox(height: 20),
+            Text(
+              state.myLocationOn
+                  ? 'No one new within ${state.radiusLabelText}'
+                  : 'No people found yet',
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              textAlign: TextAlign.center,
             ),
+            const SizedBox(height: 8),
+            Text(
+              state.myLocationOn && state.canExpand
+                  ? 'Enlarge the circle to see people a little further away.'
+                  : 'Check back later as more people join.',
+              style: const TextStyle(color: Colors.grey),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 24),
+            if (state.myLocationOn && state.canExpand)
+              ElevatedButton.icon(
+                onPressed: cubit.expandRadius,
+                icon: const Icon(Icons.zoom_out_map),
+                label: Text('Enlarge the circle to ${state.nextRadiusLabel}'),
+              ),
+            if (state.myLocationOn && !state.canExpand)
+              const Text('You already see everyone.',
+                  style: TextStyle(color: Colors.grey)),
           ],
         ),
       ),
     );
   }
+}
 
-  Widget _buildSlider(String label, double value, Function(double) onChanged) {
-    return Row(
-      children: [
-        SizedBox(width: 100, child: Text("$label:")),
-        Expanded(
-          child: Slider(
-            value: value,
-            min: 1,
-            max: 5,
-            divisions: 4,
-            label: value.toInt().toString(),
-            onChanged: onChanged,
+class _ExpandFooter extends StatelessWidget {
+  final DiscoveryLoaded state;
+  const _ExpandFooter({required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    if (!state.myLocationOn || !state.canExpand) {
+      return const SizedBox(height: 40);
+    }
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 12, 24),
+      child: OutlinedButton.icon(
+        onPressed: () => context.read<DiscoveryCubit>().expandRadius(),
+        icon: const Icon(Icons.zoom_out_map),
+        label: Text('See further - enlarge to ${state.nextRadiusLabel}'),
+      ),
+    );
+  }
+}
+
+class PersonCard extends StatelessWidget {
+  final NearbyUser nearby;
+  const PersonCard({super.key, required this.nearby});
+
+  @override
+  Widget build(BuildContext context) {
+    final AppUser user = nearby.user;
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => UserDetailsPage(
+                user: user,
+                distanceKm: nearby.distanceKm,
+              ),
+            ),
+          );
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 30,
+                backgroundImage: user.photoUrl != null && user.photoUrl!.isNotEmpty
+                    ? NetworkImage(user.photoUrl!)
+                    : const AssetImage('assets/default_profile.png')
+                        as ImageProvider,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      user.name,
+                      style: const TextStyle(
+                          fontSize: 17, fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        ...List.generate(5, (i) {
+                          final filled = user.ratingAvg >= i + 0.5;
+                          return Icon(
+                            filled ? Icons.star : Icons.star_border,
+                            size: 16,
+                            color: Colors.amber,
+                          );
+                        }),
+                        const SizedBox(width: 6),
+                        Text(
+                          user.ratingCount == 0
+                              ? 'No ratings yet'
+                              : '${user.ratingAvg.toStringAsFixed(1)} (${user.ratingCount})',
+                          style:
+                              const TextStyle(fontSize: 12, color: Colors.grey),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  if (nearby.distanceKm != null)
+                    Chip(
+                      avatar: const Icon(Icons.place, size: 14),
+                      label: Text(
+                        nearby.distanceKm! < 1
+                            ? '${(nearby.distanceKm! * 1000).round()} m'
+                            : '${nearby.distanceKm!.toStringAsFixed(1)} km',
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                      visualDensity: VisualDensity.compact,
+                    )
+                  else
+                    const Chip(
+                      avatar: Icon(Icons.location_off, size: 14),
+                      label: Text('Location off',
+                          style: TextStyle(fontSize: 12)),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  const Icon(Icons.chevron_right, color: Colors.grey),
+                ],
+              ),
+            ],
           ),
         ),
-        SizedBox(
-            width: 40,
-            child: Text(value.toInt().toString(), textAlign: TextAlign.center)),
-      ],
+      ),
     );
   }
 }
