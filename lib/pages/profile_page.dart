@@ -116,7 +116,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     right: 0,
                     child: CircleAvatar(
                       radius: 18,
-                      backgroundColor: Colors.blue,
+                      backgroundColor: const Color(0xFF4F46E5),
                       child: IconButton(
                         icon: const Icon(Icons.camera_alt,
                             size: 18, color: Colors.white),

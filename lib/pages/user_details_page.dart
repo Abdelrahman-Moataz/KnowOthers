@@ -90,6 +90,8 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
     );
     if (ok != true) return;
     await _run(() => SocialService.instance.block(widget.user.id), 'Blocked');
+    // Blocked people disappear from the list, so go back and refresh it.
+    if (mounted) Navigator.pop(context, true);
   }
 
   @override
@@ -155,7 +157,7 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
             if (user.photoBase64 != null && user.photoBase64!.isNotEmpty)
               const Center(
                 child: Chip(
-                  avatar: Icon(Icons.verified, size: 16, color: Colors.blue),
+                  avatar: Icon(Icons.verified, size: 16, color: Color(0xFF4F46E5)),
                   label: Text('Photo added', style: TextStyle(fontSize: 12)),
                   visualDensity: VisualDensity.compact,
                 ),

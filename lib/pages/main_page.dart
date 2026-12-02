@@ -229,7 +229,7 @@ class _EmptyCircle extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.radar, size: 80, color: Colors.blue.shade200)
+            Icon(Icons.radar, size: 80, color: const Color(0xFFA5B4FC))
                 .animate(onPlay: (c) => c.repeat())
                 .scale(duration: 1200.ms, curve: Curves.easeInOut),
             const SizedBox(height: 20),
@@ -295,8 +295,8 @@ class PersonCard extends StatelessWidget {
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () {
-          Navigator.push(
+        onTap: () async {
+          final changed = await Navigator.push<bool>(
             context,
             MaterialPageRoute(
               builder: (_) => UserDetailsPage(
@@ -305,6 +305,10 @@ class PersonCard extends StatelessWidget {
               ),
             ),
           );
+          // Rated or blocked someone: refresh the list so it shows right away.
+          if (changed == true && context.mounted) {
+            context.read<DiscoveryCubit>().load();
+          }
         },
         child: Padding(
           padding: const EdgeInsets.all(14),

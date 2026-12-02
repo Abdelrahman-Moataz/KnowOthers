@@ -1,6 +1,7 @@
 // lib/main.dart
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -99,7 +100,7 @@ class _RatingAppState extends State<RatingApp> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(message.notification?.title ?? 'New Notification'),
-          backgroundColor: Colors.blue,
+          backgroundColor: const Color(0xFF4F46E5),
         ),
       );
     });
@@ -117,16 +118,8 @@ class _RatingAppState extends State<RatingApp> {
       child: MaterialApp(
         title: 'KnowOthers',
         themeMode: _isDarkMode ? ThemeMode.dark : ThemeMode.light,
-        theme: ThemeData.light().copyWith(
-          primaryColor: Colors.blue,
-          scaffoldBackgroundColor: Colors.grey[100],
-          cardTheme: CardThemeData(
-            elevation: 6,
-            shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          ),
-        ),
-        darkTheme: ThemeData.dark().copyWith(primaryColor: Colors.blueAccent),
+        theme: _buildTheme(Brightness.light),
+        darkTheme: _buildTheme(Brightness.dark),
         home:
             AuthWrapper(onThemeChanged: (v) => setState(() => _isDarkMode = v)),
         // Inside MaterialApp routes:
@@ -221,4 +214,86 @@ class AuthWrapper extends StatelessWidget {
       },
     );
   }
+}
+
+
+const _brand = Color(0xFF4F46E5); // indigo
+const _accent = Color(0xFF06B6D4); // cyan
+
+ThemeData _buildTheme(Brightness b) {
+  final dark = b == Brightness.dark;
+  final scheme = ColorScheme.fromSeed(
+    seedColor: _brand,
+    secondary: _accent,
+    brightness: b,
+  );
+  final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
+  return ThemeData(
+    useMaterial3: true,
+    colorScheme: scheme,
+    scaffoldBackgroundColor: dark ? const Color(0xFF121226) : const Color(0xFFF4F5FF),
+    appBarTheme: AppBarTheme(
+      backgroundColor: dark ? const Color(0xFF1B1B3A) : _brand,
+      foregroundColor: Colors.white,
+      elevation: 0,
+      centerTitle: false,
+      titleTextStyle: const TextStyle(
+          color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700),
+    ),
+    cardTheme: CardThemeData(
+      elevation: dark ? 0 : 3,
+      color: dark ? const Color(0xFF1E1E3F) : Colors.white,
+      surfaceTintColor: Colors.transparent,
+      shadowColor: _brand.withOpacity(.18),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+    ),
+    elevatedButtonTheme: ElevatedButtonThemeData(
+      style: ElevatedButton.styleFrom(
+        backgroundColor: _brand,
+        foregroundColor: Colors.white,
+        minimumSize: const Size.fromHeight(48),
+        shape: shape,
+        textStyle: const TextStyle(fontWeight: FontWeight.w700),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(48),
+        shape: shape,
+        side: BorderSide(color: dark ? Colors.white30 : _brand.withOpacity(.5)),
+      ),
+    ),
+    floatingActionButtonTheme: const FloatingActionButtonThemeData(
+      backgroundColor: _accent,
+      foregroundColor: Colors.white,
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: dark ? const Color(0xFF26264D) : Colors.white,
+      border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+      enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: dark ? Colors.white12 : const Color(0xFFE0E2F5))),
+      focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: _brand, width: 2)),
+    ),
+    chipTheme: ChipThemeData(
+      backgroundColor: dark ? const Color(0xFF26264D) : const Color(0xFFE9E8FF),
+      side: BorderSide.none,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      shape: shape,
+    ),
+    pageTransitionsTheme: const PageTransitionsTheme(builders: {
+      TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+      TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+      TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+      TargetPlatform.linux: FadeForwardsPageTransitionsBuilder(),
+      TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
+    }),
+  );
 }
