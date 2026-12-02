@@ -10,6 +10,11 @@ import '../cubits/auth_cubit.dart';
 import '../cubits/rating_cubit.dart';
 import '../cubits/user_cubit.dart';
 import '../utils/avatar.dart';
+import '../services/social_service.dart';
+import '../models/app_user.dart';
+import 'user_details_page.dart';
+import 'package:qr_flutter/qr_flutter.dart';
+import 'package:flutter/services.dart';
 
 class ProfilePage extends StatefulWidget {
   final Function(bool) onThemeChanged;
@@ -160,6 +165,38 @@ class _ProfilePageState extends State<ProfilePage> {
               },
             ),
             const Divider(),
+            const Text('Share my profile',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            const SizedBox(height: 8),
+            const Text('Send this link or QR so people you know can find you and rate you.',
+                style: TextStyle(color: Colors.grey, fontSize: 13)),
+            const SizedBox(height: 12),
+            Center(
+              child: Container(
+                color: Colors.white,
+                padding: const EdgeInsets.all(8),
+                child: QrImageView(
+                  data: SocialService.profileLink(user.uid),
+                  size: 180,
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            SelectableText(SocialService.profileLink(user.uid),
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontSize: 12)),
+            TextButton.icon(
+              onPressed: () {
+                Clipboard.setData(ClipboardData(text: SocialService.profileLink(user.uid)));
+                ScaffoldMessenger.of(context)
+                    .showSnackBar(const SnackBar(content: Text('Link copied')));
+              },
+              icon: const Icon(Icons.copy),
+              label: const Text('Copy link'),
+            ),
+            const Divider(),
+            const _RequestsSection(),
+            const Divider(),
             const SizedBox(height: 8),
             const Text('How people rate you',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
@@ -218,6 +255,86 @@ class _ProfilePageState extends State<ProfilePage> {
           ],
         ),
       ),
+    );
+  }
+}
+
+
+class _RequestsSection extends StatefulWidget {
+  const _RequestsSection();
+  @override
+  State<_RequestsSection> createState() => _RequestsSectionState();
+}
+
+class _RequestsSectionState extends State<_RequestsSection> {
+  List<AppUser>? _people;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final ids = await SocialService.instance.incomingRequests();
+      final list = <AppUser>[];
+      for (final id in ids) {
+        final d = await FirebaseFirestore.instance.collection('users').doc(id).get();
+        if (d.exists) list.add(AppUser.fromMap(id, d.data()!));
+      }
+      if (mounted) setState(() => _people = list);
+    } catch (_) {
+      if (mounted) setState(() => _people = []);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final people = _people;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text('Know requests',
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+        if (people == null)
+          const Padding(
+              padding: EdgeInsets.all(8), child: LinearProgressIndicator())
+        else if (people.isEmpty)
+          const Padding(
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: Text('No pending requests',
+                  style: TextStyle(color: Colors.grey)))
+        else
+          ...people.map((u) => ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: CircleAvatar(
+                    backgroundImage: avatarProvider(
+                        photoBase64: u.photoBase64, photoUrl: u.photoUrl)),
+                title: Text(u.name),
+                subtitle: const Text('Says they know you'),
+                onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => UserDetailsPage(user: u))).then((_) => _load()),
+                trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                  IconButton(
+                    icon: const Icon(Icons.check_circle, color: Colors.green),
+                    onPressed: () async {
+                      await SocialService.instance.accept(u.id);
+                      _load();
+                    },
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.cancel, color: Colors.red),
+                    onPressed: () async {
+                      await SocialService.instance.remove(u.id);
+                      _load();
+                    },
+                  ),
+                ]),
+              )),
+      ],
     );
   }
 }

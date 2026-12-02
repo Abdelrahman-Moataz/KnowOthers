@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 // lib/cubits/auth_cubit.dart
 import 'package:bloc/bloc.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -39,6 +40,16 @@ class AuthCubit extends Cubit<AuthState> {
   Future<void> signInWithGoogle() async {
     emit(AuthLoading());
     try {
+      if (kIsWeb) {
+        final webCred = await _auth.signInWithPopup(GoogleAuthProvider());
+        await _saveUserProfile(
+          webCred.user!,
+          name: webCred.user!.displayName,
+          photoUrl: webCred.user!.photoURL,
+        );
+        emit(AuthSuccess());
+        return;
+      }
       final googleUser = await GoogleSignIn().signIn();
       if (googleUser == null) {
         emit(AuthError('Google sign-in cancelled'));

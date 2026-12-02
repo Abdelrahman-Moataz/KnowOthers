@@ -8,6 +8,15 @@ part 'rating_state.dart';
 class RatingCubit extends Cubit<RatingState> {
   RatingCubit() : super(RatingInitial());
 
+  static const tagOptions = [
+    'Respectful',
+    'Trustworthy',
+    'Funny',
+    'Helpful',
+    'Reliable',
+    'Kind',
+  ];
+
   static const categories = ['Personality', 'Morals', 'Attitude', 'Style'];
 
   final _firestore = FirebaseFirestore.instance;
@@ -28,14 +37,17 @@ class RatingCubit extends Cubit<RatingState> {
           if (v is num) existing[c] = v.toDouble();
         }
       }
-      emit(MyRatingLoaded(existing));
+      final rawTags = doc.data()?['tags'];
+      final tags = rawTags is List ? rawTags.map((e) => e.toString()).toList() : <String>[];
+      emit(MyRatingLoaded(existing, tags));
     } catch (e) {
       emit(RatingError('Could not load your rating'));
     }
   }
 
   /// Saves (or updates) my rating of someone, then refreshes their averages.
-  Future<void> submitRating(String rateeId, Map<String, double> scores) async {
+  Future<void> submitRating(String rateeId, Map<String, double> scores,
+      [List<String> tags = const []]) async {
     final raterId = _auth.currentUser!.uid;
     if (raterId == rateeId) {
       emit(const RatingError('You cannot rate yourself'));
@@ -46,6 +58,7 @@ class RatingCubit extends Cubit<RatingState> {
       final data = <String, dynamic>{
         'raterId': raterId,
         'rateeId': rateeId,
+        'tags': tags,
         'timestamp': FieldValue.serverTimestamp(),
       };
       scores.forEach((k, v) => data[k.toLowerCase()] = v);
@@ -58,6 +71,16 @@ class RatingCubit extends Cubit<RatingState> {
           .collection('ratings')
           .where('rateeId', isEqualTo: rateeId)
           .get();
+
+      final tagCounts = <String, int>{};
+      for (final doc in all.docs) {
+        final t = doc.data()['tags'];
+        if (t is List) {
+          for (final x in t) {
+            tagCounts[x.toString()] = (tagCounts[x.toString()] ?? 0) + 1;
+          }
+        }
+      }
 
       final sums = <String, double>{};
       final counts = <String, int>{};
@@ -88,6 +111,7 @@ class RatingCubit extends Cubit<RatingState> {
         'ratingAvg': double.parse(overall.toStringAsFixed(2)),
         'ratingCount': all.docs.length,
         'categoryAvg': categoryAvg,
+        'tagCounts': tagCounts,
       }, SetOptions(merge: true));
 
       await _firestore.collection('notifications').add({

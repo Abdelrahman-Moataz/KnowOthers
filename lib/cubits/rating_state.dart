@@ -10,7 +10,8 @@ class RatingLoading extends RatingState {}
 
 class MyRatingLoaded extends RatingState {
   final Map<String, double> existing;
-  const MyRatingLoaded(this.existing);
+  final List<String> tags;
+  const MyRatingLoaded(this.existing, [this.tags = const []]);
 }
 
 class RatingSubmitted extends RatingState {}

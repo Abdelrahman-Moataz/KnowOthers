@@ -1,5 +1,4 @@
 // lib/main.dart
-import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -17,6 +16,7 @@ import 'pages/auth_page.dart';
 import 'pages/signup_page.dart';
 import 'pages/reset_password_page.dart';
 import 'pages/main_page.dart';
+import 'web_firebase_options.dart';
 
 Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
   await Firebase.initializeApp();
@@ -30,11 +30,13 @@ void main() async {
   // CATCH ALL FLUTTER ERRORS
   FlutterError.onError = (FlutterErrorDetails details) {
     FlutterError.dumpErrorToConsole(details);
-    if (kReleaseMode) exit(1);
+    
   };
 
   try {
-    if (Platform.isAndroid) {
+    if (kIsWeb) {
+      await Firebase.initializeApp(options: webFirebaseOptions);
+    } else if (defaultTargetPlatform == TargetPlatform.android) {
       print("Initializing Firebase for Android...");
       await Firebase.initializeApp(
         options: const FirebaseOptions(
@@ -55,7 +57,9 @@ void main() async {
     print("Stacktrace: $s");
   }
 
-  FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+  if (!kIsWeb) {
+    FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+  }
 
   runApp(const RatingApp());
 }
@@ -74,7 +78,7 @@ class _RatingAppState extends State<RatingApp> {
   @override
   void initState() {
     super.initState();
-    _setupFCM();
+    if (!kIsWeb) _setupFCM();
   }
 
   Future<void> _setupFCM() async {

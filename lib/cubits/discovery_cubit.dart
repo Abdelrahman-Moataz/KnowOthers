@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import '../models/app_user.dart';
 import '../services/location_service.dart';
+import '../services/social_service.dart';
 
 part 'discovery_state.dart';
 
@@ -71,10 +72,14 @@ class DiscoveryCubit extends Cubit<DiscoveryState> {
         }
       }
 
+      Set<String> hidden = {};
+      try {
+        hidden = await SocialService.instance.hiddenIds();
+      } catch (_) {}
       final snap = await _firestore.collection('users').get();
       _all = snap.docs
           .map((d) => AppUser.fromMap(d.id, d.data()))
-          .where((u) => u.id != me.uid)
+          .where((u) => u.id != me.uid && !hidden.contains(u.id))
           .map((u) {
         double? dist;
         if (myLat != null && myLng != null && u.locationShared && u.lat != null && u.lng != null) {

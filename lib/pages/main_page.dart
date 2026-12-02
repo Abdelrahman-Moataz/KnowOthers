@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import '../cubits/discovery_cubit.dart';
 import '../models/app_user.dart';
 import '../utils/avatar.dart';
@@ -21,9 +23,31 @@ class _MainPageState extends State<MainPage> {
   void initState() {
     super.initState();
     context.read<DiscoveryCubit>().load();
+    _openSharedProfile();
     _searchController.addListener(() {
       context.read<DiscoveryCubit>().search(_searchController.text);
     });
+  }
+
+  static bool _linkHandled = false;
+
+  Future<void> _openSharedProfile() async {
+    if (_linkHandled) return;
+    final uid = Uri.base.queryParameters['u'];
+    if (uid == null || uid.isEmpty) return;
+    _linkHandled = true;
+    final me = FirebaseAuth.instance.currentUser;
+    if (me == null || me.uid == uid) return;
+    try {
+      final doc = await FirebaseFirestore.instance.collection('users').doc(uid).get();
+      if (!doc.exists || !mounted) return;
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => UserDetailsPage(user: AppUser.fromMap(uid, doc.data()!)),
+        ),
+      );
+    } catch (_) {}
   }
 
   @override
