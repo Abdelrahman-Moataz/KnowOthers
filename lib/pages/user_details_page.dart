@@ -31,8 +31,7 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
 
   Future<void> _loadRelation() async {
     try {
-      final st = await SocialService.instance.statusWith(widget.user.id);
-      final bl = await SocialService.instance.isBlockedByMe(widget.user.id);
+      final (st, bl) = await SocialService.instance.relationWith(widget.user.id);
       if (mounted) setState(() { _status = st; _blockedByMe = bl; });
     } catch (e) {
       if (mounted) setState(() => _status = KnowStatus.none);

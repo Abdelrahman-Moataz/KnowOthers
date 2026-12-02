@@ -19,6 +19,20 @@ class SocialService {
   static String pairId(String a, String b) =>
       a.compareTo(b) < 0 ? '${a}_$b' : '${b}_$a';
 
+  /// Both lookups at once (one round trip instead of two).
+  Future<(KnowStatus, bool)> relationWith(String other) async {
+    final res = await Future.wait([
+      _db.collection('knows').doc(pairId(_me, other)).get(),
+      _db.collection('blocks').doc('${_me}_$other').get(),
+    ]);
+    final know = res[0];
+    final blocked = res[1].exists;
+    if (!know.exists) return (KnowStatus.none, blocked);
+    final d = know.data()!;
+    if (d['status'] == 'accepted') return (KnowStatus.accepted, blocked);
+    return (d['from'] == _me ? KnowStatus.outgoing : KnowStatus.incoming, blocked);
+  }
+
   Future<KnowStatus> statusWith(String other) async {
     final doc = await _db.collection('knows').doc(pairId(_me, other)).get();
     if (!doc.exists) return KnowStatus.none;
