@@ -4,6 +4,7 @@ class AppUser {
   final String name;
   final String email;
   final String? photoUrl;
+  final String? photoBase64;
   final double? lat;
   final double? lng;
   final bool locationShared;
@@ -16,6 +17,7 @@ class AppUser {
     required this.name,
     required this.email,
     this.photoUrl,
+    this.photoBase64,
     this.lat,
     this.lng,
     required this.locationShared,
@@ -37,6 +39,7 @@ class AppUser {
       name: (data['name'] ?? 'Unknown').toString(),
       email: (data['email'] ?? '').toString(),
       photoUrl: (data['photoUrl'] ?? data['profilePic'])?.toString(),
+      photoBase64: data['photoBase64']?.toString(),
       lat: (data['lat'] as num?)?.toDouble(),
       lng: (data['lng'] as num?)?.toDouble(),
       locationShared: data['locationShared'] == true,
