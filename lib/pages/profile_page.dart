@@ -9,6 +9,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import '../cubits/auth_cubit.dart';
 import '../cubits/rating_cubit.dart';
 import '../cubits/user_cubit.dart';
+import '../utils/avatar.dart';
 
 class ProfilePage extends StatefulWidget {
   final Function(bool) onThemeChanged;
@@ -21,6 +22,7 @@ class ProfilePage extends StatefulWidget {
 class _ProfilePageState extends State<ProfilePage> {
   final _nameController = TextEditingController();
   String? _photoUrl;
+  String? _photoBase64;
   bool _isUploading = false;
   bool _darkMode = false;
   bool _locationShared = false;
@@ -43,6 +45,7 @@ class _ProfilePageState extends State<ProfilePage> {
       setState(() {
         _nameController.text = data['name'] ?? '';
         _photoUrl = data['photoUrl'] ?? data['profilePic'];
+        _photoBase64 = data['photoBase64'];
         _locationShared = data['locationShared'] == true;
       });
     }
@@ -50,7 +53,12 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<void> _pickAndUploadImage() async {
     final picker = ImagePicker();
-    final picked = await picker.pickImage(source: ImageSource.gallery);
+    final picked = await picker.pickImage(
+      source: ImageSource.gallery,
+      maxWidth: 256,
+      maxHeight: 256,
+      imageQuality: 70,
+    );
     if (picked == null) return;
     setState(() => _isUploading = true);
     context.read<UserCubit>().uploadProfilePic(picked);
@@ -63,7 +71,7 @@ class _ProfilePageState extends State<ProfilePage> {
       listener: (context, state) {
         if (state is UserProfileUpdated) {
           setState(() {
-            _photoUrl = state.profilePicUrl;
+            _photoBase64 = state.profilePicUrl;
             _isUploading = false;
           });
         }
@@ -91,11 +99,8 @@ class _ProfilePageState extends State<ProfilePage> {
                 children: [
                   CircleAvatar(
                     radius: 70,
-                    backgroundImage:
-                        _photoUrl != null && _photoUrl!.isNotEmpty
-                            ? NetworkImage(_photoUrl!)
-                            : const AssetImage('assets/default_profile.png')
-                                as ImageProvider,
+                    backgroundImage: avatarProvider(
+                        photoBase64: _photoBase64, photoUrl: _photoUrl),
                   ),
                   if (_isUploading)
                     const Positioned.fill(
