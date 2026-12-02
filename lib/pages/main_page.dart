@@ -5,6 +5,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 
 import '../cubits/discovery_cubit.dart';
 import '../models/app_user.dart';
+import '../utils/avatar.dart';
 import 'user_details_page.dart';
 
 class MainPage extends StatefulWidget {
@@ -266,10 +267,8 @@ class PersonCard extends StatelessWidget {
             children: [
               CircleAvatar(
                 radius: 30,
-                backgroundImage: user.photoUrl != null && user.photoUrl!.isNotEmpty
-                    ? NetworkImage(user.photoUrl!)
-                    : const AssetImage('assets/default_profile.png')
-                        as ImageProvider,
+                backgroundImage: avatarProvider(
+                    photoBase64: user.photoBase64, photoUrl: user.photoUrl),
               ),
               const SizedBox(width: 12),
               Expanded(
