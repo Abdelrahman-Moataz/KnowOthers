@@ -11,9 +11,21 @@ Built with Flutter and Firebase (Auth, Firestore). Runs on Android and on the we
 
 Both use the same Firebase project (`b-fh-bbc87`), so accounts and data are shared.
 
+## Screenshots
+
+Sample data only (made-up people), taken from the web build.
+
+| Sign in | Sign up | Home |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/login.png" width="240"> | <img src="docs/screenshots/signup.png" width="240"> | <img src="docs/screenshots/home.png" width="240"> |
+
+| Person page | Profile and QR | Groups | Weekly board |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/person.png" width="180"> | <img src="docs/screenshots/profile.png" width="180"> | <img src="docs/screenshots/groups.png" width="180"> | <img src="docs/screenshots/board.png" width="180"> |
+
 ## Features
 
-- Sign up and sign in with email and password, or Google.
+- Sign up and sign in with email and password, or Google, on an animated gradient login screen.
 - Profile with a photo (resized to 256 px and stored inside Firestore, no paid Storage plan needed).
 - Optional location sharing. Find people near you by distance, or see everyone when location is off.
 - Know requests: you can rate someone only after you both confirm you know each other.

@@ -1,6 +1,7 @@
 // lib/pages/reset_password_page.dart
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'auth_widgets.dart';
 
 class ResetPasswordPage extends StatefulWidget {
   const ResetPasswordPage({super.key});
@@ -32,36 +33,32 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Reset Password')),
-      body: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          children: [
-            TextField(
-              controller: _emailCtrl,
-              keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(
-                labelText: 'Email',
-                border: OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 20),
-            if (_error != null)
-              Text(_error!, style: const TextStyle(color: Colors.red)),
-            const SizedBox(height: 12),
-            ElevatedButton(
-              onPressed: _sent ? null : _sendReset,
-              child: Text(_sent ? 'Email Sent – Check Inbox' : 'Send Reset Link'),
-            ),
-            const SizedBox(height: 12),
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Back to Login'),
-            ),
-          ],
+    return AuthShell(
+      title: 'Reset password',
+      subtitle: "We'll email you a link to set a new one.",
+      showBack: true,
+      children: [
+        TextField(
+          controller: _emailCtrl,
+          keyboardType: TextInputType.emailAddress,
+          decoration: authField('Email', Icons.mail_outline),
         ),
-      ),
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Text(_error!, style: const TextStyle(color: Colors.red)),
+          ),
+        const SizedBox(height: 18),
+        GradientButton(
+          label: _sent ? 'Email sent, check your inbox' : 'Send Reset Link',
+          onPressed: _sent ? null : _sendReset,
+        ),
+        const SizedBox(height: 8),
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Back to login'),
+        ),
+      ],
     );
   }
 }
