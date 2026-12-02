@@ -2,7 +2,7 @@
 
 1. Firebase console > project `b-fh-bbc87` > Authentication: enable the sign-in method the app uses.
 2. Firestore Database: create it if missing, then publish `firestore.rules` (Rules tab, paste, Publish).
-3. Storage: keep it enabled (profile photos). Add a rule that lets signed-in users write `users/{uid}/*`.
+3. Storage: not needed. Profile photos are saved inside Firestore (field `photoBase64` on `users/{uid}`, resized to 256px), so no Blaze plan is required.
 4. Android: `android/app/google-services.json` is already in the repo. Add your debug SHA-1 in Project settings if phone auth or Google sign-in is used.
 5. iOS: add an iOS app in Firebase, download `GoogleService-Info.plist` into `ios/Runner/`, and add `NSLocationWhenInUseUsageDescription` to Info.plist.
 6. Run `flutter pub get` then `flutter run`. The first launch asks for location permission.
