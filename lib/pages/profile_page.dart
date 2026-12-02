@@ -248,8 +248,12 @@ class _ProfilePageState extends State<ProfilePage> {
             ),
             const SizedBox(height: 8),
             ElevatedButton(
-              onPressed: () => context.read<AuthCubit>().signOut(),
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+              onPressed: () async {
+                final nav = Navigator.of(context);
+                await context.read<AuthCubit>().signOut();
+                nav.pushNamedAndRemoveUntil('/', (_) => false);
+              },
+              style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
               child: const Text('Logout'),
             ),
           ],

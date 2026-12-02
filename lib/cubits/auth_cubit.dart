@@ -107,8 +107,10 @@ class AuthCubit extends Cubit<AuthState> {
   }
 
   Future<void> signOut() async {
+    try {
+      await GoogleSignIn().signOut();
+    } catch (_) {}
     await _auth.signOut();
-    await GoogleSignIn().signOut();
     emit(AuthInitial());
   }
 }
