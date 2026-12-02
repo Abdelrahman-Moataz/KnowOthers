@@ -47,7 +47,7 @@ class RatingCubit extends Cubit<RatingState> {
 
   /// Saves (or updates) my rating of someone, then refreshes their averages.
   Future<void> submitRating(String rateeId, Map<String, double> scores,
-      [List<String> tags = const []]) async {
+      [List<String> tags = const [], String? groupId]) async {
     final raterId = _auth.currentUser!.uid;
     if (raterId == rateeId) {
       emit(const RatingError('You cannot rate yourself'));
@@ -59,6 +59,7 @@ class RatingCubit extends Cubit<RatingState> {
         'raterId': raterId,
         'rateeId': rateeId,
         'tags': tags,
+        if (groupId != null) 'groupId': groupId,
         'timestamp': FieldValue.serverTimestamp(),
       };
       scores.forEach((k, v) => data[k.toLowerCase()] = v);

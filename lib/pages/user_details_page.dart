@@ -11,8 +11,10 @@ import '../utils/avatar.dart';
 class UserDetailsPage extends StatefulWidget {
   final AppUser user;
   final double? distanceKm;
+  final String? groupId;
 
-  const UserDetailsPage({super.key, required this.user, this.distanceKm});
+  const UserDetailsPage(
+      {super.key, required this.user, this.distanceKm, this.groupId});
 
   @override
   State<UserDetailsPage> createState() => _UserDetailsPageState();
@@ -151,6 +153,14 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
                     const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
               ),
             ),
+            if (user.photoBase64 != null && user.photoBase64!.isNotEmpty)
+              const Center(
+                child: Chip(
+                  avatar: Icon(Icons.verified, size: 16, color: Colors.blue),
+                  label: Text('Photo added', style: TextStyle(fontSize: 12)),
+                  visualDensity: VisualDensity.compact,
+                ),
+              ),
             const SizedBox(height: 6),
             Center(
               child: Row(
@@ -204,7 +214,7 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
             else if (_blockedByMe)
               const Text('You blocked this person. Unblock from the menu to interact.',
                   style: TextStyle(color: Colors.grey))
-            else if (_status != KnowStatus.accepted)
+            else if (_status != KnowStatus.accepted && widget.groupId == null)
               _KnowCard(
                 status: _status!,
                 name: user.name,
@@ -226,7 +236,7 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
             ),
             const SizedBox(height: 4),
             const Text(
-              'You know each other. Be fair, they can rate you too.',
+              'Rate only people you really know. Be fair, they can rate you too.',
               style: TextStyle(color: Colors.grey, fontSize: 13),
             ),
             const SizedBox(height: 16),
@@ -259,7 +269,7 @@ class _UserDetailsPageState extends State<UserDetailsPage> {
                 onPressed: () {
                   context
                       .read<RatingCubit>()
-                      .submitRating(widget.user.id, _scores, _tags.toList());
+                      .submitRating(widget.user.id, _scores, _tags.toList(), widget.groupId);
                 },
                 icon: const Icon(Icons.send),
                 label: const Text('Submit Rating'),

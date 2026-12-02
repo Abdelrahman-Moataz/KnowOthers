@@ -9,6 +9,9 @@ import '../cubits/discovery_cubit.dart';
 import '../models/app_user.dart';
 import '../utils/avatar.dart';
 import 'user_details_page.dart';
+import 'notifications_page.dart';
+import 'board_page.dart';
+import 'groups_page.dart';
 
 class MainPage extends StatefulWidget {
   const MainPage({super.key});
@@ -62,6 +65,24 @@ class _MainPageState extends State<MainPage> {
       appBar: AppBar(
         title: const Text('KnowOthers'),
         actions: [
+          IconButton(
+            tooltip: 'Most trusted this week',
+            icon: const Icon(Icons.emoji_events),
+            onPressed: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const BoardPage())),
+          ),
+          IconButton(
+            tooltip: 'Groups',
+            icon: const Icon(Icons.groups),
+            onPressed: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const GroupsPage())),
+          ),
+          IconButton(
+            tooltip: 'Notifications',
+            icon: const Icon(Icons.notifications),
+            onPressed: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const NotificationsPage())),
+          ),
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: () => context.read<DiscoveryCubit>().load(),
