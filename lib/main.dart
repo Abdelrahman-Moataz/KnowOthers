@@ -267,9 +267,27 @@ ThemeData _buildTheme(Brightness b) {
       backgroundColor: _accent,
       foregroundColor: Colors.white,
     ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: dark ? const Color(0xFFC7C4FF) : _brand,
+        textStyle: const TextStyle(fontWeight: FontWeight.w600),
+      ),
+    ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: dark ? const Color(0xFF26264D) : Colors.white,
+      // The label used to collapse into the box and read as a placeholder once
+      // the field was filled. Keep it above the input at all times.
+      floatingLabelBehavior: FloatingLabelBehavior.always,
+      labelStyle: TextStyle(
+        color: dark ? Colors.white70 : const Color(0xFF3F3D6E),
+        fontWeight: FontWeight.w600,
+      ),
+      floatingLabelStyle: TextStyle(
+        color: dark ? Colors.white70 : _brand,
+        fontWeight: FontWeight.w600,
+        fontSize: 13,
+      ),
       border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
       enabledBorder: OutlineInputBorder(
